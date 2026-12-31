@@ -1,0 +1,91 @@
+name: Build Android Owner and User APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Owner and User APK
+        run: |
+          gradle --no-daemon assembleOwnerRelease assembleUserRelease
+
+      - name: Sign APKs
+        run: |
+          set -e
+
+          KEY="$HOME/.android/debug.keystore"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+
+          mkdir -p "$HOME/.android"
+
+          if [ ! -f "$KEY" ]; then
+            keytool -genkeypair \
+              -keystore "$KEY" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          for FLAVOR in owner user; do
+            APK=$(find "app/build/outputs/apk/$FLAVOR/release" \
+              -name "*-unsigned.apk" -print -quit)
+
+            if [ -z "$APK" ]; then
+              echo "ERROR: $FLAVOR APK not found!"
+              exit 1
+            fi
+
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks "$KEY" \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --out "amlak-$FLAVOR.apk" \
+              "$APK"
+
+            "$BUILD_TOOLS/apksigner" verify "amlak-$FLAVOR.apk"
+
+            "$BUILD_TOOLS/aapt" dump badging "amlak-$FLAVOR.apk" > "$FLAVOR-info.txt"
+
+            grep "targetSdkVersion:'35'" "$FLAVOR-info.txt"
+
+            echo "SUCCESS: $FLAVOR APK created."
+          done
+
+      - name: Upload Owner APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: amlak-owner-apk
+          path: amlak-owner.apk
+
+      - name: Upload User APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: amlak-user-apk
+          path: amlak-user.apk

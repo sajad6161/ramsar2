@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
+
+android {
+    namespace 'com.example.amlak'
+    compileSdk 35
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    defaultConfig {
+        applicationId 'com.example.amlak'
+        minSdk 23
+        targetSdk 35
+        versionCode 5
+        versionName '5.0'
+    }
+
+    flavorDimensions 'access'
+
+    productFlavors {
+        owner {
+            dimension 'access'
+            applicationIdSuffix '.owner'
+            versionNameSuffix '-owner'
+            buildConfigField 'boolean', 'IS_OWNER', 'true'
+            buildConfigField 'String', 'OWNER_PUBLIC_KEY', '""'
+        }
+
+        user {
+            dimension 'access'
+            versionNameSuffix '-user'
+            buildConfigField 'boolean', 'IS_OWNER', 'false'
+            buildConfigField 'String', 'OWNER_PUBLIC_KEY', '"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0pmKK1f4ZOy/Aa5MLz2xLos34do9XTFTjOhvT1jrOYKgNMPNiCnvppET5iru0D4OfZuAoGlYevePJ/KZOCGsN8Bgd1SURTLVqjRD27Z+VkTb76aQm1jh8Wfmym8MTj35QC+UvmoijlIFbANe3aUnjY4H9a1vF9LkL7fZqIpeflEX9X09aMzP5L5rigXRHAKDHN3rKEqRwSRczTYVmmyd7M0VRWOsrEUU7/FcGxrESrqVYXpgSz5lavDYZiKorboq57lFnIzWnqOfKOeMQHAvHq2vQInfEOjTt0TiWw/TwNqv8HJun/krRz1YTJ1+Osb2XJqnWJa9OY8BK6v0j5VIlwIDAQAB"'
+        }
+    }
+}
